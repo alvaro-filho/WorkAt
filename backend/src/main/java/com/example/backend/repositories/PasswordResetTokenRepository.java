@@ -8,4 +8,7 @@ import java.util.Optional;
 public interface PasswordResetTokenRepository extends JpaRepository<PasswordResetToken, Long> {
 
     Optional<PasswordResetToken> findByTokenHash(String tokenHash);
+
+    /** Links ainda válidos (cada um vale 1 hora): serve de limite de pedidos por hora. */
+    long countByUserAndExpiresAtAfter(com.example.backend.models.User user, java.time.LocalDateTime now);
 }

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Eye, EyeOff, Globe, Lock, MoreHorizontal, Repeat2, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Globe, Lock, MoreHorizontal, Pencil, Repeat2, Trash2 } from "lucide-react";
 
 import { ArtImage } from "@/components/art/ArtPieces";
 import { ConfirmDialog } from "@/components/layout/ConfirmDialog";
+import { EditPostDialog } from "@/components/posts/EditPostDialog";
 import { PostActions } from "@/components/posts/PostActions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -201,6 +202,7 @@ export function PostCard({
   };
 
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   const remove = async () => {
     setBusy(true);
@@ -267,6 +269,11 @@ export function PostCard({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                  {onChanged && (
+                    <DropdownMenuItem onSelect={() => setEditing(true)}>
+                      <Pencil className="mr-2 size-4" /> Editar publicação
+                    </DropdownMenuItem>
+                  )}
                   {post.kind === "STANDALONE" && onChanged && (
                     <DropdownMenuItem onSelect={() => void toggleHidden()}>
                       {post.hiddenFromPortfolio ? (
@@ -380,6 +387,9 @@ export function PostCard({
         busy={busy}
         onConfirm={() => void remove()}
       />
+      {onChanged && (
+        <EditPostDialog post={post} open={editing} onOpenChange={setEditing} onSaved={onChanged} />
+      )}
     </li>
   );
 }

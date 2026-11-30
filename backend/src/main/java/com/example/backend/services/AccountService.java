@@ -390,19 +390,30 @@ public class AccountService {
     /** Sempre responde igual, exista a conta ou não (não revela quem tem cadastro). */
     @Transactional
     public void requestPasswordReset(String email) {
-        Optional<User> found = userRepository.findByEmailAnyCase(email).filter(u -> !u.isDeleted());
+        Optional<User> found = userRepository.findByEmailAnyCase(email)
+                .filter(u -> !u.isDeleted() && !u.isBanned());
         if (found.isEmpty()) {
             return;
         }
+        // No máximo 3 pedidos por hora por conta (evita encher a caixa de alguém e gastar o limite do Brevo).
+        if (tokenRepository.countByUserAndExpiresAtAfter(found.get(), LocalDateTime.now()) >= 3) {
+            return;
+        }
+        mailer.send(found.get(), createResetLink(found.get()));
+    }
+
+    /** Cria um link de nova senha (vale 1 hora, uma vez). Usado pelo "Esqueci minha senha" e pelo painel. */
+    @Transactional
+    public String createResetLink(User user) {
         byte[] raw = new byte[32];
         RANDOM.nextBytes(raw);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
         PasswordResetToken row = new PasswordResetToken();
-        row.setUser(found.get());
+        row.setUser(user);
         row.setTokenHash(sha256(token));
         row.setExpiresAt(LocalDateTime.now().plusHours(1));
         tokenRepository.save(row);
-        mailer.send(found.get(), publicUrl + "/redefinir-senha?token=" + token);
+        return publicUrl + "/redefinir-senha?token=" + token;
     }
 
     @Transactional

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus } from "lucide-react";
+
+import { ImageSorter, moveItem } from "@/components/posts/ImageSorter";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -122,27 +124,15 @@ export function PostComposer({
               Escolher imagens (PNG, JPG, WEBP ou GIF, até 50 MB cada)
             </label>
           ) : (
-            <ul className="grid grid-cols-3 gap-2" aria-label="Imagens escolhidas">
-              {picked.map((item, index) => (
-                <li
-                  key={item.url}
-                  className="relative aspect-square overflow-hidden rounded-xl border border-border bg-black/40"
-                >
-                  <img
-                    src={item.url}
-                    alt={`Imagem ${index + 1}`}
-                    className="size-full object-cover"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => remove(index)}
-                    aria-label={`Tirar a imagem ${index + 1}`}
-                    className="absolute top-1 right-1 rounded-full bg-black/70 p-1 text-white hover:bg-black"
-                  >
-                    <X className="size-4" />
-                  </button>
-                </li>
-              ))}
+            <ImageSorter
+              items={picked.map((item, index) => ({
+                key: item.url,
+                url: item.url,
+                label: `Imagem ${index + 1}`,
+              }))}
+              onMove={(from, to) => setPicked((current) => moveItem(current, from, to))}
+              onRemove={remove}
+            >
               {!full && (
                 <li>
                   <label
@@ -154,7 +144,7 @@ export function PostComposer({
                   </label>
                 </li>
               )}
-            </ul>
+            </ImageSorter>
           )}
           <input
             ref={input}
@@ -168,6 +158,8 @@ export function PostComposer({
           />
           <p className="text-xs text-muted-foreground">
             {picked.length}/{MAX_POST_IMAGES} imagens
+            {picked.length > 1 &&
+              " · arraste ou use as setas para mudar a ordem; a primeira é a capa"}
           </p>
           {notice && <p className="text-xs text-amber-300">{notice}</p>}
 

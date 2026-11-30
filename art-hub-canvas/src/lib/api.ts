@@ -806,6 +806,16 @@ export const api = {
     postId: number,
     payload: { title?: string; subtitle?: string; hiddenFromPortfolio?: boolean },
   ) => request<Post>(`/posts/${postId}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  /**
+   * Editar as imagens: order = a ordem final ("123" = imagem que fica, "n0", "n1"... = os arquivos novos, na
+   * ordem de files). As que não aparecem saem.
+   */
+  updatePostImages: (postId: number, order: string[], files: File[] = []) => {
+    const form = new FormData();
+    form.append("order", order.join(","));
+    files.forEach((file) => form.append("file", file));
+    return request<Post>(`/posts/${postId}/images`, { method: "PUT", body: form });
+  },
   /** Uma publicação (pública para quem não tem login, se ela for pública). */
   post: (postId: number) => request<Post>(`/posts/${postId}`, {}, { authFailure: "ignore" }),
   deletePost: (postId: number) => request<void>(`/posts/${postId}`, { method: "DELETE" }),
@@ -1240,6 +1250,9 @@ export const adminApi = {
   purge: (id: number, password: string) =>
     request<AdminUserDetail>(`/admin/users/${id}/purge`, json({ password })),
   trust: (id: number) => request<AdminUserDetail>(`/admin/users/${id}/trust`, { method: "POST" }),
+  /** Link de nova senha (1 hora, uma vez) para mandar ao e-mail cadastrado da pessoa. */
+  resetLink: (id: number) =>
+    request<{ link: string }>(`/admin/users/${id}/reset-link`, { method: "POST" }),
   update: (id: number, changes: { quotaMb?: number; note?: string }) =>
     request<AdminUserDetail>(`/admin/users/${id}`, {
       method: "PATCH",

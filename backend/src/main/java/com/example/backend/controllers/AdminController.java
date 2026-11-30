@@ -90,6 +90,12 @@ public class AdminController {
         return admin.user(user, id);
     }
 
+    /** Link de nova senha (1 hora, uma vez), para mandar ao e-mail cadastrado da pessoa. */
+    @PostMapping("/users/{id}/reset-link")
+    public java.util.Map<String, String> resetLink(@PathVariable Long id, Authentication authentication) {
+        return java.util.Map.of("link", admin.resetLink(who(authentication), id));
+    }
+
     @PostMapping("/users/{id}/trust")
     public UserDetail trust(@PathVariable Long id, Authentication authentication) {
         User user = who(authentication);

@@ -960,6 +960,75 @@ s, lg, _ = call("GET", "/admin/log", adm)
 acts = {a["action"] for a in (lg or [])}
 check("registro tem as ações", {"SUSPEND", "REACTIVATE", "BAN", "REMOVE_POST", "APPROVE", "DOSSIER", "PURGE"} <= acts, True)
 
+# ------------------------------------------------------------------ 17. Imagens e nova senha
+sec("17. Imagens e nova senha")
+
+
+def multipart(files, fields=None):
+    bnd = uuid.uuid4().hex
+    body = b""
+    for k, v in (fields or {}).items():
+        body += f"--{bnd}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode()
+    for name, content in files:
+        body += (f"--{bnd}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n"
+                 f"Content-Type: image/png\r\n\r\n").encode() + content + b"\r\n"
+    return body + f"--{bnd}--\r\n".encode(), f"multipart/form-data; boundary={bnd}"
+
+
+body, ctype = multipart([("a.png", png(200, 0, 0)), ("b.png", png(0, 200, 0)), ("c.png", png(0, 0, 200))],
+                        {"title": "Três etapas"})
+s, p3, _ = call("POST", "/posts", tc, raw=body, ctype=ctype)
+ids = [i["id"] for i in (p3 or {}).get("images", [])]
+check("post com 3 imagens na ordem enviada", (s, len(ids)), (201, 3))
+
+
+def put_images(token, pid, order, files=()):
+    body, ctype = multipart(list(files), {"order": ",".join(str(o) for o in order)})
+    return call("PUT", f"/posts/{pid}/images", token, raw=body, ctype=ctype)
+
+
+s, r, _ = put_images(tc, p3["id"], list(reversed(ids)))
+check("autor muda a ordem", (s, [i["id"] for i in (r or {}).get("images", [])]), (200, list(reversed(ids))))
+s, r, _ = put_images(tc, p3["id"], ["n0", ids[0], ids[2]], [("nova.png", png(250, 250, 0))])
+new_ids = [i["id"] for i in (r or {}).get("images", [])]
+check("tira uma, inclui uma nova no começo", (s, len(new_ids), new_ids[1:]), (200, 3, [ids[0], ids[2]]))
+s, _, _ = put_images(tb, p3["id"], list(reversed(new_ids)))
+check("outra pessoa não edita as imagens", s in (403, 404), True)
+s, _, _ = put_images(tc, p3["id"], [])
+check("ordem vazia mantém (não apaga tudo)", s, 200)
+s, _, _ = put_images(tc, p3["id"], new_ids + ["n0", "n1", "n2", "n3"],
+                     [("x%d.png" % i, png(i * 30, 0, 0)) for i in range(4)])
+check("mais de 6 imagens é recusado", s, 400)
+s, _, _ = put_images(tc, p3["id"], [new_ids[0], new_ids[0]])
+check("ordem repetida é recusada", s, 400)
+s, _, _ = put_images(tc, p3["id"], [999999])
+check("imagem de outra publicação é recusada", s, 400)
+s, r, _ = call("GET", f"/posts/{p3['id']}")
+check("visitante vê a ordem nova", [i["id"] for i in (r or {}).get("images", [])], new_ids)
+
+s, nv, _ = call("POST", "/auth/register", body={"fullName": "Nova", "username": f"nova_{sfx}", "email": f"nova{sfx}@workat.test",
+                                                 "password": AUDIT_PASSWORD, "role": "ARTIST"})
+tn = nv["token"]
+s, pn, _ = new_post(tn, "n.png", png(10, 120, 10), "Primeira")
+call("POST", f"/admin/posts/{pn['id']}/approve", admin_token())
+s, r, _ = put_images(tn, pn["id"], [pn["images"][0]["id"], "n0"], [("extra.png", png(90, 0, 90))])
+check("conta nova que inclui imagem volta para a aprovação", (s, (r or {}).get("pendingReview")), (200, True))
+
+s, _, _ = call("POST", f"/admin/users/{nv['user']['id']}/reset-link", tc)
+check("só o admin gera link de nova senha", s, 404)
+s, rl, _ = call("POST", f"/admin/users/{nv['user']['id']}/reset-link", admin_token())
+link = (rl or {}).get("link", "")
+check("admin gera o link de nova senha", (s, "/redefinir-senha?token=" in link), (200, True))
+token_reset = link.split("token=", 1)[1] if "token=" in link else ""
+s, _, _ = call("POST", "/auth/reset-password", body={"token": token_reset, "newPassword": "NovaSenha#2026"})
+check("o link troca a senha", s, 200)
+s, _, _ = call("POST", "/auth/login", body={"email": nv["user"]["email"], "password": "NovaSenha#2026"})
+check("entra com a senha nova", s, 200)
+s, _, _ = call("POST", "/auth/reset-password", body={"token": token_reset, "newPassword": "OutraSenha#2026"})
+check("o link vale uma vez só", s in (400, 410), True)
+s, lg, _ = call("GET", "/admin/log", admin_token())
+check("o link fica no registro", any(a["action"] == "RESET_LINK" for a in (lg or [])), True)
+
 # ------------------------------------------------------------------ Resumo
 fails = [r for r in results if not r[2]]
 print(f"\nRESUMO: {len(results) - len(fails)} OK, {len(fails)} falhas, de {len(results)} verificações")

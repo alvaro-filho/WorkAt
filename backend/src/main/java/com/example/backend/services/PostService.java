@@ -297,6 +297,135 @@ public class PostService {
         return pendingNotice(postRepository.save(post));
     }
 
+    /**
+     * Editar as imagens de uma publicação. order = a ordem final, com o id de cada imagem que fica ou "n0", "n1"...
+     * para as imagens novas (na ordem de added). As imagens que não aparecem saem.
+     * Post avulso: de 1 a 6 imagens. Post de projeto (WIP e projeto aberto): as imagens vêm dos arquivos das
+     * tarefas, então só dá para mudar a ordem. Conta sem confiança que inclui imagem volta para a aprovação.
+     */
+    @Transactional
+    public Post updateImages(Long postId, User user, List<String> order, List<MultipartFile> added) {
+        Post post = findVisible(postId, user);
+        if (!ProjectAccessService.sameUser(post.getAuthor(), user)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Só quem publicou pode editar.");
+        }
+        List<MultipartFile> newFiles = added == null ? List.of()
+                : added.stream().filter(file -> file != null && !file.isEmpty()).toList();
+        boolean standalone = post.getKind() == PostKind.STANDALONE;
+        java.util.Map<Long, PostImage> current = new java.util.LinkedHashMap<>();
+        post.getImages().forEach(image -> current.put(image.getId(), image));
+        List<String> tokens = order == null || order.isEmpty()
+                ? current.keySet().stream().map(String::valueOf).toList() : order;
+
+        List<Object> finalOrder = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String raw : tokens) {
+            String token = raw == null ? "" : raw.trim();
+            if (token.isEmpty() || !seen.add(token)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A ordem das imagens veio repetida ou vazia.");
+            }
+            if (token.startsWith("n")) {
+                int index;
+                try {
+                    index = Integer.parseInt(token.substring(1));
+                } catch (NumberFormatException e) {
+                    index = -1;
+                }
+                if (index < 0 || index >= newFiles.size()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ordem das imagens inválida.");
+                }
+                finalOrder.add(newFiles.get(index));
+            } else {
+                PostImage image;
+                try {
+                    image = current.get(Long.parseLong(token));
+                } catch (NumberFormatException e) {
+                    image = null;
+                }
+                if (image == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Uma das imagens não é desta publicação.");
+                }
+                finalOrder.add(image);
+            }
+        }
+        long newCount = finalOrder.stream().filter(MultipartFile.class::isInstance).count();
+        if (newCount != newFiles.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Toda imagem nova precisa estar na ordem.");
+        }
+        long kept = finalOrder.stream().filter(PostImage.class::isInstance).count();
+        if (!standalone && (newCount > 0 || kept != current.size())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Nas publicações de projeto as imagens vêm das tarefas: aqui só dá para mudar a ordem.");
+        }
+        if (finalOrder.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A publicação precisa ter pelo menos uma imagem.");
+        }
+        if (standalone && finalOrder.size() > MAX_STANDALONE_IMAGES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Uma publicação aceita até " + MAX_STANDALONE_IMAGES + " imagens.");
+        }
+        List<String> extensions = validateImages(newFiles);
+
+        // Sai o que não ficou (o arquivo próprio vai junto; arquivo de tarefa continua no projeto).
+        java.util.Set<PostImage> keep = new java.util.HashSet<>();
+        finalOrder.stream().filter(PostImage.class::isInstance).map(PostImage.class::cast).forEach(keep::add);
+        List<String> toDelete = new ArrayList<>();
+        post.getImages().removeIf(image -> {
+            if (keep.contains(image)) {
+                return false;
+            }
+            if (image.getStoredName() != null) {
+                toDelete.add(image.getStoredName());
+            }
+            return true;
+        });
+        int position = 0;
+        int newIndex = 0;
+        for (Object item : finalOrder) {
+            PostImage image;
+            if (item instanceof PostImage existing) {
+                image = existing;
+            } else {
+                MultipartFile file = (MultipartFile) item;
+                String extension = extensions.get(newIndex++);
+                String storedName;
+                try {
+                    storedName = storage.save(file.getInputStream(), extension);
+                } catch (IOException exception) {
+                    throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Não foi possível salvar a imagem.");
+                }
+                image = PostImage.ofStored(storedName, IMAGE_TYPES.get(extension), file.getSize());
+                post.addImage(image);
+            }
+            image.setPosition(position++);
+        }
+        post.getImages().sort(java.util.Comparator.comparingInt(PostImage::getPosition));
+        boolean backToReview = newCount > 0 && !user.isTrusted();
+        if (backToReview) {
+            post.setPendingReview(true);
+        }
+        Post saved = postRepository.save(post);
+        toDelete.forEach(storage::delete);
+        return backToReview ? pendingNotice(saved) : saved;
+    }
+
+    /** Confere tamanho e tipo de cada imagem; devolve a extensão de cada uma. */
+    private static List<String> validateImages(List<MultipartFile> images) {
+        List<String> extensions = new ArrayList<>();
+        for (MultipartFile file : images) {
+            if (file.getSize() > MAX_IMAGE_BYTES) {
+                throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Cada imagem pode ter até 50 MB.");
+            }
+            String extension = TaskFileService.extensionOf(TaskFileService.cleanFileName(file.getOriginalFilename()));
+            if (IMAGE_TYPES.get(extension) == null) {
+                throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                        "As imagens precisam ser PNG, JPG, WEBP ou GIF.");
+            }
+            extensions.add(extension);
+        }
+        return extensions;
+    }
+
     // ---- Reações: curtir, republicar, salvar ----
 
     /** Liga ou desliga uma reação de quem está logado. Só em publicações que a pessoa consegue ver. */

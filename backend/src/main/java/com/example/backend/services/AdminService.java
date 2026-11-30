@@ -135,6 +135,33 @@ public class AdminService {
         this.evidenceRepository = evidenceRepository;
     }
 
+    /** Opcional: gera o link de nova senha pelo painel. */
+    private AccountService accountService;
+
+    @Autowired(required = false)
+    public void setAccountService(AccountService accountService) {
+        this.accountService = accountService;
+    }
+
+    /**
+     * Link de nova senha gerado pelo painel (para quando o e-mail não chega): vale 1 hora, uma vez. Mande para o
+     * e-mail cadastrado da pessoa, não para quem pediu por outro canal (pode ser alguém se passando por ela).
+     */
+    @Transactional
+    public String resetLink(User admin, Long id) {
+        requireAdmin(admin);
+        User user = find(id);
+        if (user.isBanned()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Conta banida não recebe link de nova senha.");
+        }
+        if (accountService == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Recurso indisponível.");
+        }
+        String link = accountService.createResetLink(user);
+        record(admin, "RESET_LINK", user, null, "link de nova senha gerado (vale 1 hora)");
+        return link;
+    }
+
     /** Opcional: mede o tamanho do banco (os testes constroem o serviço sem ele). */
     @Autowired(required = false)
     public void setEntityManager(EntityManager entityManager) {

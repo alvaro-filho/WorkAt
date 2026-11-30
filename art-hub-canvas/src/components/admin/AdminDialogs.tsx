@@ -186,6 +186,7 @@ export const ACTION_LABEL: Record<string, string> = {
   QUOTA: "Mudou a cota",
   NOTE: "Anotou",
   DOSSIER: "Baixou o dossiê",
+  RESET_LINK: "Gerou link de nova senha",
 };
 
 export const EVENT_LABEL: Record<string, string> = {

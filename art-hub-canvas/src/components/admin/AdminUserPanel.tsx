@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Download, ShieldAlert, ShieldCheck, Trash2, UserCheck, UserX } from "lucide-react";
+import {
+  Download,
+  KeyRound,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  UserCheck,
+  UserX,
+} from "lucide-react";
 
 import {
   ACTION_LABEL,
@@ -47,6 +55,8 @@ export function AdminUserPanel({
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
+  const [resetLink, setResetLink] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const apply = (next: AdminUserDetail) => {
     setDetail(next);
@@ -270,12 +280,59 @@ export function AdminUserPanel({
         >
           <Download className="size-4" /> Dossiê com imagens
         </Button>
+        {user.status !== "BANNED" && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              void adminApi
+                .resetLink(user.id)
+                .then(({ link }) => {
+                  setResetLink(link);
+                  setCopied(false);
+                })
+                .catch((e: Error) => setInfo(e.message))
+            }
+          >
+            <KeyRound className="size-4" /> Link de nova senha
+          </Button>
+        )}
         {user.status === "BANNED" && user.postCount > 0 && (
           <Button size="sm" variant="outline" onClick={() => setPending({ kind: "purge" })}>
             <Trash2 className="size-4" /> Apagar conteúdo
           </Button>
         )}
       </section>
+
+      {resetLink && (
+        <section className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
+          <p className="font-medium">Link de nova senha (vale 1 hora e funciona uma vez)</p>
+          <p className="text-xs text-amber-200">
+            Mande para o e-mail cadastrado da pessoa ({user.email}), e não para quem pediu por outro
+            canal: pode ser alguém se passando por ela.
+          </p>
+          <div className="flex gap-2">
+            <Input
+              readOnly
+              value={resetLink}
+              onFocus={(e) => e.currentTarget.select()}
+              className="font-mono text-xs"
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                void navigator.clipboard.writeText(resetLink).then(
+                  () => setCopied(true),
+                  () => setCopied(false),
+                )
+              }
+            >
+              {copied ? "Copiado" : "Copiar"}
+            </Button>
+          </div>
+        </section>
+      )}
 
       <section className="grid gap-3 sm:grid-cols-[180px_1fr]">
         <div className="space-y-1">

@@ -98,6 +98,29 @@ public class PostController {
                 postService.publishTaskFile(fileId, user, fields.get("title"), fields.get("subtitle")), user));
     }
 
+    /**
+     * Editar as imagens: order = a ordem final ("123" = imagem que fica, "n0", "n1"... = as novas, na ordem dos
+     * arquivos enviados em "file"). As que não aparecem saem.
+     */
+    @PutMapping(value = "/api/v1/posts/{postId}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public PostResponse updateImages(@PathVariable Long postId,
+                                     @RequestParam(value = "order", required = false) String order,
+                                     @RequestParam(value = "file", required = false) List<MultipartFile> files,
+                                     Authentication authentication) {
+        User user = requireUser(authentication);
+        List<MultipartFile> added = files == null ? List.of() : files;
+        if (!added.isEmpty()) {
+            if (securityGate != null) securityGate.checkPosting(user, com.example.backend.models.SecurityEvent.Type.UPLOAD);
+            if (taskFileService != null) {
+                taskFileService.ensureQuota(user, added.stream().filter(java.util.Objects::nonNull)
+                        .mapToLong(MultipartFile::getSize).sum());
+            }
+        }
+        List<String> tokens = order == null || order.isBlank() ? List.of()
+                : java.util.Arrays.stream(order.split(",")).map(String::trim).toList();
+        return postService.toResponse(postService.updateImages(postId, user, tokens, added), user);
+    }
+
     @GetMapping("/api/v1/posts/{postId}")
     public PostResponse get(@PathVariable Long postId, Authentication authentication) {
         // Pública para publicações públicas (página da arte aberta por link); as outras só com login.

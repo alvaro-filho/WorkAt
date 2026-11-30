@@ -7,11 +7,13 @@ import {
   Globe,
   Link2,
   Lock,
+  Pencil,
   ShieldAlert,
   Trash2,
 } from "lucide-react";
 
 import { ActionDialog } from "@/components/admin/AdminDialogs";
+import { EditPostDialog } from "@/components/posts/EditPostDialog";
 import { ArtImage } from "@/components/art/ArtPieces";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ConfirmDialog } from "@/components/layout/ConfirmDialog";
@@ -50,6 +52,7 @@ function PostPage() {
   const [copied, setCopied] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [moderating, setModerating] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
 
@@ -271,6 +274,11 @@ function PostPage() {
                 {copied ? "Link copiado" : "Copiar link"}
               </Button>
               {mine && (
+                <Button variant="outline" className="rounded-full" onClick={() => setEditing(true)}>
+                  <Pencil className="mr-1 size-4" /> Editar
+                </Button>
+              )}
+              {mine && (
                 <Button
                   variant="outline"
                   className="rounded-full text-destructive"
@@ -348,6 +356,9 @@ function PostPage() {
         onIndexChange={setViewing}
         onClose={() => setViewing(null)}
       />
+      {mine && (
+        <EditPostDialog post={post} open={editing} onOpenChange={setEditing} onSaved={setPost} />
+      )}
       {user?.admin && (
         <ActionDialog
           open={moderating}
