@@ -134,6 +134,18 @@ public class User {
     @Column(nullable = false, columnDefinition = "boolean default true")
     private boolean trusted = true;
 
+    /** E-mail confirmado pelo link. Contas de antes da verificação contam como confirmadas. */
+    @Column(name = "email_verified", nullable = false, columnDefinition = "boolean default true")
+    private boolean emailVerified = true;
+
+    @Column(name = "email_verified_at")
+    private LocalDateTime emailVerifiedAt;
+
+    public boolean isEmailVerified() { return emailVerified; }
+    public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
+    public LocalDateTime getEmailVerifiedAt() { return emailVerifiedAt; }
+    public void setEmailVerifiedAt(LocalDateTime emailVerifiedAt) { this.emailVerifiedAt = emailVerifiedAt; }
+
     public boolean isTrusted() { return trusted; }
     public void setTrusted(boolean trusted) { this.trusted = trusted; }
 

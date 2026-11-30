@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import {
   Download,
   KeyRound,
+  MailCheck,
   ShieldAlert,
   ShieldCheck,
   Trash2,
@@ -191,6 +192,11 @@ export function AdminUserPanel({
                 Conta nova (em quarentena)
               </span>
             )}
+            {!user.emailVerified && (
+              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs text-amber-300">
+                E-mail não confirmado
+              </span>
+            )}
             {user.admin && (
               <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">
                 Administrador
@@ -260,6 +266,17 @@ export function AdminUserPanel({
             }
           >
             <ShieldCheck className="size-4" /> Confiar na conta
+          </Button>
+        )}
+        {!user.emailVerified && user.status !== "BANNED" && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              void run(() => adminApi.verifyEmail(user.id), "E-mail marcado como confirmado.")
+            }
+          >
+            <MailCheck className="size-4" /> Confirmar e-mail
           </Button>
         )}
         <Button

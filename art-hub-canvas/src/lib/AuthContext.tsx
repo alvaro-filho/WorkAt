@@ -56,7 +56,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!token) return;
     api
       .me()
-      .then((me) => updateUser({ fullName: me.fullName, avatarUrl: me.avatarUrl }))
+      .then((me) =>
+        updateUser({
+          fullName: me.fullName,
+          avatarUrl: me.avatarUrl,
+          ...(me.emailVerified !== undefined && { emailVerified: me.emailVerified }),
+        }),
+      )
       .catch(() => {
         // Sem conexão: continua com o que estava salvo.
       });

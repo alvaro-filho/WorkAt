@@ -21,6 +21,14 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /** Conta nova precisa confirmar o e-mail antes de publicar (ARTHUB_REQUIRE_EMAIL_VERIFICATION). */
+    private boolean requireEmailVerification = true;
+
+    @org.springframework.beans.factory.annotation.Value("${app.security.require-email-verification:true}")
+    public void setRequireEmailVerification(boolean requireEmailVerification) {
+        this.requireEmailVerification = requireEmailVerification;
+    }
+
     /** Só para testes locais (ARTHUB_TRUST_NEW_ACCOUNTS=true): conta nova publica sem esperar aprovação. */
     private boolean trustNewAccounts = false;
 
@@ -63,6 +71,7 @@ public class UserService {
 
         // 3. Persistência
         newUser.setTrusted(trustNewAccounts);
+        newUser.setEmailVerified(!requireEmailVerification);
         return userRepository.save(newUser);
     }
 

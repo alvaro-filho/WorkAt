@@ -2,7 +2,15 @@ import type { ReactNode } from "react";
 import { Palette } from "lucide-react";
 
 /** Moldura das telas sem login (esqueci a senha, nova senha), no mesmo visual do login. */
-export function AuthCard({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+export function AuthCard({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+}) {
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background p-4">
       <div className="absolute -top-32 -left-24 size-96 rounded-full bg-primary/25 blur-[120px]" />

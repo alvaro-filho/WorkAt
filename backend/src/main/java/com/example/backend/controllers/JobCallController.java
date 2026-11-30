@@ -10,6 +10,7 @@ import com.example.backend.dto.JobCallDtos.InviteResult;
 import com.example.backend.dto.JobCallDtos.MessageRequest;
 import com.example.backend.dto.JobCallDtos.MyInterestItem;
 import com.example.backend.models.JobCall;
+import com.example.backend.models.User;
 import com.example.backend.services.CurrentUser;
 import com.example.backend.services.JobCallMessageService;
 import com.example.backend.services.JobCallService;
@@ -28,6 +29,14 @@ public class JobCallController {
     private final JobCallMessageService messages;
     private final CurrentUser currentUser;
 
+    /** Opcional: trava de e-mail não confirmado (se candidatar, publicar Chamada, conversar). */
+    private com.example.backend.services.SecurityGate securityGate;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSecurityGate(com.example.backend.services.SecurityGate securityGate) {
+        this.securityGate = securityGate;
+    }
+
     public JobCallController(JobCallService calls, JobCallMessageService messages, CurrentUser currentUser) {
         this.calls = calls;
         this.messages = messages;
@@ -45,7 +54,9 @@ public class JobCallController {
 
     @PostMapping("/api/v1/calls")
     public ResponseEntity<CallResponse> create(@RequestBody CallRequest request, Authentication authentication) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(calls.create(currentUser.require(authentication), request));
+        User user = currentUser.require(authentication);
+        if (securityGate != null) securityGate.requireVerifiedEmail(user);
+        return ResponseEntity.status(HttpStatus.CREATED).body(calls.create(user, request));
     }
 
     @GetMapping("/api/v1/calls/{id}")
@@ -61,7 +72,9 @@ public class JobCallController {
     @PostMapping("/api/v1/calls/{id}/interest")
     public CallResponse interest(@PathVariable Long id, @RequestBody InterestRequest request,
                                  Authentication authentication) {
-        return calls.interest(id, currentUser.require(authentication),
+        User user = currentUser.require(authentication);
+        if (securityGate != null) securityGate.requireVerifiedEmail(user);
+        return calls.interest(id, user,
                 request == null ? null : request.message(), request == null ? null : request.postIds());
     }
 
@@ -98,7 +111,9 @@ public class JobCallController {
     @PostMapping("/api/v1/calls/{id}/interests/{interestId}/messages")
     public Conversation send(@PathVariable Long id, @PathVariable Long interestId,
                              @RequestBody(required = false) MessageRequest request, Authentication authentication) {
-        return messages.send(id, interestId, currentUser.require(authentication),
+        User user = currentUser.require(authentication);
+        if (securityGate != null) securityGate.requireVerifiedEmail(user);
+        return messages.send(id, interestId, user,
                 request == null ? null : request.body());
     }
 

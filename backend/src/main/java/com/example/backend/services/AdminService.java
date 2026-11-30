@@ -162,6 +162,29 @@ public class AdminService {
         return link;
     }
 
+    /** Opcional: confirmar o e-mail pelo painel (quando o link não chega). */
+    private EmailVerificationService emailVerification;
+
+    @Autowired(required = false)
+    public void setEmailVerification(EmailVerificationService emailVerification) {
+        this.emailVerification = emailVerification;
+    }
+
+    @Transactional
+    public UserDetail verifyEmail(User admin, Long id) {
+        requireAdmin(admin);
+        User user = find(id);
+        if (user.isEmailVerified()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "O e-mail dessa conta já está confirmado.");
+        }
+        if (emailVerification == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Recurso indisponível.");
+        }
+        emailVerification.markVerified(user);
+        record(admin, "VERIFY_EMAIL", user, null, "e-mail confirmado pelo painel");
+        return user(admin, id);
+    }
+
     /** Opcional: mede o tamanho do banco (os testes constroem o serviço sem ele). */
     @Autowired(required = false)
     public void setEntityManager(EntityManager entityManager) {
@@ -410,7 +433,8 @@ public class AdminService {
         return new UserRow(user.getId(), user.getFullName(), user.getUsername(), user.getEmail(), user.getRole().name(),
                 user.avatarUrl(), user.getCreatedAt(), user.getLastLoginAt(), status,
                 "SUSPENDED".equals(status) ? user.getSuspendedUntil() : null, fileService.usedBytes(user),
-                fileService.quotaBytes(user), postRepository.countByAuthor(user), adminAccess.isAdmin(user));
+                fileService.quotaBytes(user), postRepository.countByAuthor(user), adminAccess.isAdmin(user),
+                user.isEmailVerified());
     }
 
     private static ActionRow row(AdminAction action) {

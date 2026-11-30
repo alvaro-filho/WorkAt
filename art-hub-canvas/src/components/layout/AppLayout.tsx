@@ -14,6 +14,7 @@ import {
 import { DefaultAside } from "@/components/layout/RightAside";
 import { UserAvatar } from "@/components/posts/PostCard";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { VerifyEmailBanner } from "@/components/layout/VerifyEmailBanner";
 import { useAuth } from "@/lib/AuthContext";
 
 /**
@@ -110,6 +111,7 @@ export function AppLayout({
             </div>
             {actions}
           </div>
+          <VerifyEmailBanner />
           <div className={`fade-up ${noPadding ? "" : "p-4"}`}>{children}</div>
         </main>
 

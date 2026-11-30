@@ -96,6 +96,11 @@ public class AdminController {
         return java.util.Map.of("link", admin.resetLink(who(authentication), id));
     }
 
+    @PostMapping("/users/{id}/verify-email")
+    public UserDetail verifyEmail(@PathVariable Long id, Authentication authentication) {
+        return admin.verifyEmail(who(authentication), id);
+    }
+
     @PostMapping("/users/{id}/trust")
     public UserDetail trust(@PathVariable Long id, Authentication authentication) {
         User user = who(authentication);

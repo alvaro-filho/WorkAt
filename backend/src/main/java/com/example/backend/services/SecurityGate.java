@@ -108,8 +108,18 @@ public class SecurityGate {
         }
     }
 
+    /** Conta nova só publica, comenta e se candidata depois de confirmar o e-mail. */
+    public void requireVerifiedEmail(User user) {
+        boolean admin = adminAccess != null && adminAccess.isAdmin(user);
+        if (user != null && !admin && !user.isEmailVerified()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Confirme seu e-mail para continuar: mandamos um "
+                    + "link para " + user.getEmail() + ". Não chegou? Use \"Reenviar e-mail\" no aviso do topo.");
+        }
+    }
+
     /** Antes de publicar, enviar arquivo ou comentar. */
     public void checkPosting(User user, SecurityEvent.Type what) {
+        requireVerifiedEmail(user);
         ClientContext.Info info = client.current();
         boolean admin = adminAccess != null && adminAccess.isAdmin(user);
         if (!admin && isBanned(info, user == null ? null : user.getEmail())) {

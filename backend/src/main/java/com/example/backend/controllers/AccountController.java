@@ -33,6 +33,21 @@ public class AccountController {
     private final AccountService accounts;
     private final CurrentUser currentUser;
 
+    /** Opcional: reenviar o link de confirmação de e-mail. */
+    private com.example.backend.services.EmailVerificationService emailVerification;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setEmailVerification(com.example.backend.services.EmailVerificationService emailVerification) {
+        this.emailVerification = emailVerification;
+    }
+
+    @PostMapping("/api/v1/me/verify-email/resend")
+    public Map<String, String> resendVerification(Authentication authentication) {
+        User user = currentUser.require(authentication);
+        emailVerification.resend(user);
+        return Map.of("message", "Mandamos um novo link para " + user.getEmail() + ". Confira também o spam.");
+    }
+
     /** Opcional (testes antigos constroem o controller sem ele): marca quem é administrador. */
     private com.example.backend.services.AdminAccess adminAccess;
 
@@ -51,7 +66,7 @@ public class AccountController {
                                   LocalDateTime createdAt, long storageUsedBytes, long storageQuotaBytes,
                                   String bannerUrl, String avatarCrop, String bannerCrop,
                                   boolean inviteByUsername, ArtistDtos.Availability availability,
-                                  boolean admin) {
+                                  boolean admin, boolean emailVerified) {
     }
 
     public record ProfileUpdate(String fullName, String bio, List<String> specialties, List<String> links) {
@@ -75,7 +90,8 @@ public class AccountController {
                 ProfileResponse.split(user.getSpecialties(), ","), ProfileResponse.split(user.getLinks(), "\n"),
                 user.getCreatedAt(), accounts.usedBytes(user), accounts.quotaBytes(user), user.bannerUrl(),
                 user.getAvatarCrop(), user.getBannerCrop(), user.isInviteByUsername(),
-                ArtistDtos.Availability.of(user), adminAccess != null && adminAccess.isAdmin(user));
+                ArtistDtos.Availability.of(user), adminAccess != null && adminAccess.isAdmin(user),
+                user.isEmailVerified());
     }
 
     @GetMapping("/api/v1/me")

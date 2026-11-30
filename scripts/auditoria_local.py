@@ -109,6 +109,7 @@ def user(username, name, role):
         sys.exit(1)
     # Conta nova nasce em quarentena (V3.1): a auditoria libera as contas de teste pelo painel.
     call("POST", f"/admin/users/{b['user']['id']}/trust", admin_token())
+    call("POST", f"/admin/users/{b['user']['id']}/verify-email", admin_token())
     return b["token"], b["user"]
 
 
@@ -868,6 +869,7 @@ s, tb_reg, _ = call("POST", "/auth/register", body={"fullName": "Troll", "userna
                                                      "role": "ARTIST"}, headers=H_TROLL)
 check("conta nova é criada (em quarentena)", s, 201)
 tt, ut = tb_reg["token"], tb_reg["user"]
+call("POST", f"/admin/users/{ut['id']}/verify-email", adm)
 s, tp, _ = new_post(tt, "nudez.png", png(250, 180, 160), "Imprópria", headers=H_TROLL)
 check("publicação de conta nova fica esperando aprovação", (s, (tp or {}).get("pendingReview")), (201, True))
 check("e não entra no feed", any(p["id"] == tp["id"] for p in feed()), False)
@@ -1009,6 +1011,7 @@ check("visitante vê a ordem nova", [i["id"] for i in (r or {}).get("images", []
 s, nv, _ = call("POST", "/auth/register", body={"fullName": "Nova", "username": f"nova_{sfx}", "email": f"nova{sfx}@workat.test",
                                                  "password": AUDIT_PASSWORD, "role": "ARTIST"})
 tn = nv["token"]
+call("POST", f"/admin/users/{nv['user']['id']}/verify-email", admin_token())
 s, pn, _ = new_post(tn, "n.png", png(10, 120, 10), "Primeira")
 call("POST", f"/admin/posts/{pn['id']}/approve", admin_token())
 s, r, _ = put_images(tn, pn["id"], [pn["images"][0]["id"], "n0"], [("extra.png", png(90, 0, 90))])
@@ -1028,6 +1031,39 @@ s, _, _ = call("POST", "/auth/reset-password", body={"token": token_reset, "newP
 check("o link vale uma vez só", s in (400, 410), True)
 s, lg, _ = call("GET", "/admin/log", admin_token())
 check("o link fica no registro", any(a["action"] == "RESET_LINK" for a in (lg or [])), True)
+
+# ------------------------------------------------------------------ 18. Verificação de e-mail
+sec("18. Verificação de e-mail")
+s, nc, _ = call("POST", "/auth/register", body={"fullName": "Confirma", "username": f"conf_{sfx}",
+                                                 "email": f"conf{sfx}@workat.test", "password": AUDIT_PASSWORD,
+                                                 "role": "ARTIST"})
+check("conta nova nasce com e-mail não confirmado", (s, (nc or {}).get("user", {}).get("emailVerified")), (201, False))
+tcf, ucf = nc["token"], nc["user"]
+s, me, _ = call("GET", "/me", tcf)
+check("/me também diz que falta confirmar", (me or {}).get("emailVerified"), False)
+s, msg, _ = new_post(tcf, "c.png", png(30, 60, 90), "Antes de confirmar")
+check("sem confirmar não publica", (s, "Confirme seu e-mail" in str(msg)), (403, True))
+s, _, _ = call("POST", f"/posts/{loose['id']}/comments", tcf, {"body": "oi"})
+check("sem confirmar não comenta", s, 403)
+s, _, _ = call("PATCH", "/me/profile", tcf, {"bio": "Ainda posso editar o perfil"})
+check("sem confirmar ainda edita o perfil", s, 200)
+s, _, _ = call("POST", "/me/verify-email/resend", tcf)
+check("reenviar o e-mail", s, 200)
+call("POST", "/me/verify-email/resend", tcf)
+s, _, _ = call("POST", "/me/verify-email/resend", tcf)
+check("reenviar tem limite por hora", s, 429)
+s, _, _ = call("POST", "/auth/verify-email", body={"token": "nao-existe"})
+check("link inválido é recusado", s, 400)
+s, _, _ = call("POST", f"/admin/users/{ucf['id']}/verify-email", tc)
+check("só o admin confirma pelo painel", s, 404)
+s, det, _ = call("POST", f"/admin/users/{ucf['id']}/verify-email", admin_token())
+check("admin confirma o e-mail pelo painel", (s, ((det or {}).get("user") or {}).get("emailVerified")), (200, True))
+s, cp, _ = new_post(tcf, "c2.png", png(30, 90, 60), "Depois de confirmar")
+check("confirmado publica (e cai na quarentena)", (s, (cp or {}).get("pendingReview")), (201, True))
+s, _, _ = call("POST", "/me/verify-email/resend", tcf)
+check("quem já confirmou não reenvia", s, 409)
+s, me, _ = call("GET", "/me", tb)
+check("contas antigas continuam confirmadas", (me or {}).get("emailVerified"), True)
 
 # ------------------------------------------------------------------ Resumo
 fails = [r for r in results if not r[2]]

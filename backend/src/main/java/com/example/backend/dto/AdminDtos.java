@@ -30,7 +30,7 @@ public final class AdminDtos {
     public record UserRow(Long id, String fullName, String username, String email, String role,
                           String avatarUrl, LocalDateTime createdAt, LocalDateTime lastLoginAt, String status,
                           LocalDateTime suspendedUntil, long usedBytes, long quotaBytes, long postCount,
-                          boolean admin) {
+                          boolean admin, boolean emailVerified) {
     }
 
     /**

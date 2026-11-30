@@ -22,6 +22,26 @@ public class AuthController {
     private final UserService userService;
     private final JwtService jwtService;
 
+    /** Opcional: manda o link de confirmação de e-mail no cadastro. */
+    private com.example.backend.services.EmailVerificationService emailVerification;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setEmailVerification(com.example.backend.services.EmailVerificationService emailVerification) {
+        this.emailVerification = emailVerification;
+    }
+
+    /** Link de confirmação de e-mail (vem do e-mail; não precisa estar logado). */
+    @PostMapping("/verify-email")
+    public ResponseEntity<?> verifyEmail(@RequestBody(required = false) Map<String, String> body) {
+        try {
+            emailVerification.confirm(body == null ? null : body.get("token"));
+            return ResponseEntity.ok(Map.of("message", "E-mail confirmado! Agora você pode publicar, comentar e se candidatar."));
+        } catch (ResponseStatusException e) {
+            return new ResponseEntity<>(Map.of("message", e.getReason() == null ? "Link inválido." : e.getReason()),
+                    e.getStatusCode());
+        }
+    }
+
     /** Opcional: marca no login quem é administrador (mostra o link do painel). */
     private com.example.backend.services.AdminAccess adminAccess;
 
@@ -63,6 +83,9 @@ public class AuthController {
             );
             if (securityGate != null) {
                 securityGate.record(com.example.backend.models.SecurityEvent.Type.SIGNUP, newUser, null);
+            }
+            if (emailVerification != null) {
+                emailVerification.send(newUser);
             }
                 return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                     "message", "Cadastro realizado com sucesso",

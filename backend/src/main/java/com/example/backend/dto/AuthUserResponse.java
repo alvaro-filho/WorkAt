@@ -10,7 +10,9 @@ public record AuthUserResponse(
         String role,
         String userType,
         /** Está na lista de administradores (mostra o link do painel). */
-        boolean admin
+        boolean admin,
+        /** E-mail confirmado (conta nova só publica depois de confirmar). */
+        boolean emailVerified
 ) {
     public static AuthUserResponse from(User user) {
         return from(user, false);
@@ -24,7 +26,8 @@ public record AuthUserResponse(
                 user.getEmail(),
                 user.getRole().name(),
                 user.getUserType(),
-                admin
+                admin,
+                user.isEmailVerified()
         );
     }
 }

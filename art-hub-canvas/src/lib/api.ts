@@ -8,6 +8,8 @@ export interface ApiUser {
   avatarUrl?: string | null;
   /** Está na lista de administradores (mostra o link do painel). */
   admin?: boolean;
+  /** E-mail confirmado (conta nova só publica depois de confirmar). */
+  emailVerified?: boolean;
 }
 
 /**
@@ -440,6 +442,7 @@ export interface Account {
   inviteByUsername: boolean;
   /** Disponível para trabalho (as escolhas ficam guardadas mesmo com o selo desligado). */
   availability: Availability;
+  emailVerified?: boolean;
 }
 
 /** "Disponível para trabalho": formatos aceitos, onde e uma linha livre. */
@@ -1005,6 +1008,19 @@ export const api = {
       { method: "POST", body: JSON.stringify({ email }) },
       { authFailure: "ignore", sendAuthorization: false },
     ),
+  /** Link de confirmação de e-mail (vem do e-mail). */
+  verifyEmail: (token: string) =>
+    request<{ message: string }>(
+      "/auth/verify-email",
+      { method: "POST", body: JSON.stringify({ token }) },
+      { authFailure: "ignore", sendAuthorization: false },
+    ),
+  resendVerification: () =>
+    request<{ message: string }>(
+      "/me/verify-email/resend",
+      { method: "POST" },
+      { authFailure: "ignore" },
+    ),
   resetPassword: (token: string, newPassword: string) =>
     request<{ message: string }>(
       "/auth/reset-password",
@@ -1140,6 +1156,7 @@ export interface AdminUserRow {
   quotaBytes: number;
   postCount: number;
   admin: boolean;
+  emailVerified: boolean;
 }
 
 export interface AdminActionRow {
@@ -1250,6 +1267,8 @@ export const adminApi = {
   purge: (id: number, password: string) =>
     request<AdminUserDetail>(`/admin/users/${id}/purge`, json({ password })),
   trust: (id: number) => request<AdminUserDetail>(`/admin/users/${id}/trust`, { method: "POST" }),
+  verifyEmail: (id: number) =>
+    request<AdminUserDetail>(`/admin/users/${id}/verify-email`, { method: "POST" }),
   /** Link de nova senha (1 hora, uma vez) para mandar ao e-mail cadastrado da pessoa. */
   resetLink: (id: number) =>
     request<{ link: string }>(`/admin/users/${id}/reset-link`, { method: "POST" }),
