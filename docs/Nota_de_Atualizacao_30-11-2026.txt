@@ -1,0 +1,45 @@
+🎨 *WorkAt de cara nova! Atualização de 30/11*
+
+Oi! Obrigado por testar a WorkAt com a gente 💜 Nos últimos dias a plataforma recebeu a maior atualização até agora. Aqui vai o resumo:
+
+✨ *Novo visual*
+• Layout em três colunas: menu, conteúdo e uma coluna lateral com busca e artistas em destaque
+• *Explorar* em grade, com abas Descobrir, Recentes, Projetos, Chamadas e Artistas
+• Cada arte tem a sua página, e o perfil ganhou capa, bio, especialidades e links
+• Perfis, artes e projetos abertos podem ser vistos sem login, dá para mandar o link para quem quiser
+
+🖼️ *Publicações*
+• Poste suas artes direto pelo Início ou pela tela da tarefa
+• Até 6 imagens por post, e agora *você escolhe a ordem*: arraste as imagens ao publicar
+• Errou a ordem? Em "Editar publicação" dá para reordenar, tirar ou incluir imagens
+• Curtir, republicar e *Salvar* (os salvos ficam numa aba do seu perfil que só você vê)
+
+💬 *Comentários de feedback*
+• Comente artes e projetos públicos
+• Quem publicou decide se aceita comentários
+
+💼 *Chamadas (vagas de estúdios)*
+• Contas Empresa publicam Chamadas com o que procuram (a faixa de pagamento é opcional)
+• Artistas clicam em *Tenho interesse*
+• O estúdio pode conversar com o candidato e convidar para o projeto
+
+🟢 *Disponível para trabalho*
+• Marque no seu perfil que está aberto a trabalhos
+• Você aparece em *Explorar › Artistas* e nas sugestões que os estúdios recebem
+
+🗂️ *Projetos e tarefas*
+• Revisão com aprovação: o contratado envia e o dono aprova ou pede ajuste
+• Conversa dentro da tarefa, *Minhas tarefas* por prazo, histórico do projeto, modelos prontos e notificações
+• Em *Minha conta*: foto, capa, troca de senha, exportar seus dados e excluir a conta
+
+🔐 *Segurança*
+• *Esqueci minha senha* agora manda um e-mail de verdade com o link para criar uma nova
+• Conta nova precisa confirmar o e-mail antes de publicar, comentar ou se candidatar. Quem já tinha conta não precisa fazer nada
+• As primeiras publicações de contas novas passam por uma revisão rápida antes de aparecer para todos
+• Cadastro, login e publicação não funcionam com VPN ligada. Se aparecer o aviso, é só desligar a VPN
+
+⏳ *Dica:* o servidor dorme quando ninguém está usando. No primeiro acesso do dia pode aparecer "Acordando o servidor…" por até 1 minuto. É normal!
+
+👉 https://work-at-chi.vercel.app
+
+Achou um bug ou tem uma ideia? Me chama aqui, toda opinião ajuda muito 🙏
